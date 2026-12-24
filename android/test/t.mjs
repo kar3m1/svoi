@@ -17,7 +17,10 @@ if(s.ps){wp.setVapidDetails('https://kar3m1.github.io',Buffer.concat([Buffer.fro
 const send=async b=>{const r=await wp.sendNotification({endpoint:s.ps.e,keys:{p256dh:s.ps.p,auth:s.ps.a}},JSON.stringify({c:s.chats[0].id.slice(0,20),t:'Проверка APK',b}),{TTL:600,urgency:'high'}).catch(e=>e);return r.statusCode+' '+(r.body||'')};
 const notes=()=>(sh('adb shell dumpsys notification --noredact')+'').split('\n').filter(l=>/android\.(title|text)=/.test(l)&&/Проверка|Борис/.test(l)).map(l=>l.trim());
 await step('push while open',async()=>{const r=await send('Борис: видно в чате');await z(6000);return [r,notes()]});
-sh('adb shell input keyevent 3');await z(1500);await step('push in background',async()=>{const r=await send('Борис: ты где?');await z(9000);return [r,notes()]});
+const poll=async(t,max)=>{for(let i=0;i<max;i++){if(notes().join().includes(t))return i+' с';await z(1000)}return 'НЕТ за '+max+' с'};
+sh('adb shell input keyevent 3');await z(3000);for(let i=1;i<=4;i++)await step('background '+i,async()=>[await send('Борис: фон '+i),await poll('фон '+i,40)]);
+await step('open from notification',async()=>{sh('adb shell cmd statusbar expand-notifications');await z(2000);const x=sh('adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml')+'',m=x.match(/text="Борис: фон 4"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);if(!m)return 'no bounds';sh(`adb shell input tap ${(+m[1]+ +m[3])/2} ${(+m[2]+ +m[4])/2}`);await z(3000);return ev("return [document.querySelector('#tt').textContent,document.querySelector('#app').classList.contains('open')]")});
+await step('keyboard',async()=>{await ev("document.querySelector('#text').focus();return 1");sh('adb shell input tap 400 '+Math.round(2400*.955));await z(2500);shot('6');return ev("return [innerHeight,document.querySelector('#send').getBoundingClientRect().bottom]")});sh('adb shell input keyevent 3');await z(1500);
 sh('adb shell am kill io.github.kar3m1.svoi');await z(2000);await step('process',()=>{try{return sh('adb shell pidof io.github.kar3m1.svoi')+''}catch{return 'killed'}});await step('push when killed',async()=>{const r=await send('Борис: приложение закрыто');await z(12000);return [r,notes()]});
 sh('adb shell cmd statusbar expand-notifications');await z(2000);shot('5')}
 process.exit()
