@@ -1,0 +1,23 @@
+import WS from 'ws';import wp from 'web-push';import {execSync} from 'child_process';import fs from 'fs';
+const O=process.argv[2],sh=c=>execSync(c,{maxBuffer:5e7}),z=ms=>new Promise(r=>setTimeout(r,ms)),shot=n=>fs.writeFileSync(`${O}/${n}.png`,sh('adb exec-out screencap -p'));
+let ws,n=0;const w={};const conn=async()=>{const t=(await(await fetch('http://localhost:9222/json')).json())[0];console.log('page',t.url);ws=new WS(t.webSocketDebuggerUrl);await new Promise(r=>ws.on('open',r));ws.on('message',d=>{const m=JSON.parse(d);w[m.id]?.(m)})};
+const ev=async x=>{const id=++n;const r=await new Promise(k=>{w[id]=k;ws.send(JSON.stringify({id,method:'Runtime.evaluate',params:{expression:`(async()=>{const q=s=>document.querySelector(s),w=ms=>new Promise(r=>setTimeout(r,ms));${x}})()`,awaitPromise:true,returnByValue:true,userGesture:true}}))});return r.result.exceptionDetails?'EXC '+JSON.stringify(r.result.exceptionDetails.exception):r.result.result.value};
+const step=async(t,f)=>{try{console.log(t+':',JSON.stringify(await f()))}catch(e){console.log(t+': FAIL',e.message)}};
+await conn();shot('1');
+await step('env',()=>ev(`return [navigator.userAgent,isSecureContext,!!window.SvoiApp,SvoiApp.notif(),CSS.supports('color','light-dark(red,blue)')]`));
+await step('register',()=>ev(`q('.who2 button').click();q('#wn').value='Аня';q('#wm').value='test@example.com';q('dialog .pri').click();await w(500);q('dialog .pri').click();await w(500);q('#new').click();await w(300);q('#cn').value='Проверка APK';q('dialog .pri').click();await w(600);[...document.querySelectorAll('dialog button')].at(-1).click();q('#text').value='Привет с Android';q('#send').requestSubmit();await w(5000);return [q('#net').textContent,JSON.parse(localStorage.svoi).out.length]`));shot('2');
+await step('mic',()=>ev(`const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop());return MediaRecorder.isTypeSupported('audio/mp4;codecs=mp4a.40.2')`));
+await step('voice',()=>ev(`q('#mic').click();await w(3000);q('#rs').click();await w(9000);return q('.v small')?.textContent`));
+await step('photo',()=>ev(`const c=document.createElement('canvas');c.width=400;c.height=300;const g=c.getContext('2d');g.fillStyle='#ff7a59';g.fillRect(0,0,400,300);const b=await new Promise(r=>c.toBlob(r,'image/jpeg'));const d=new DataTransfer;d.items.add(new File([b],'a.jpg',{type:'image/jpeg'}));q('#file').files=d.files;q('#file').dispatchEvent(new Event('change'));await w(9000);q('.med img:not(.blur)').click();await w(400);[...document.querySelectorAll('#view button')][0].click();await w(2500);return document.querySelectorAll('#view button').length`));shot('3');
+await step('downloads',()=>sh('adb shell ls -l /sdcard/Download')+'');
+await step('back',async()=>{sh('adb shell input keyevent 4');await z(700);const a=await ev(`return q('#view').open`);sh('adb shell input keyevent 4');await z(700);return [a,await ev(`return document.querySelector('#app').classList.contains('open')`)]});
+await step('push register',()=>ev(`for(let i=0;i<20&&!JSON.parse(localStorage.svoi).ps;i++){if(i===3&&!q('#bell').hidden)q('#bell').click();await w(1000)}const p=JSON.parse(localStorage.svoi).ps;return [q('#bell').hidden,p?new URL(p.e).origin:null,q('dialog').textContent]`));shot('4');
+const s=JSON.parse(await ev(`return localStorage.svoi`));
+if(s.ps){wp.setVapidDetails('https://kar3m1.github.io',Buffer.concat([Buffer.from([4]),Buffer.from(s.ps.v.x,'base64url'),Buffer.from(s.ps.v.y,'base64url')]).toString('base64url'),s.ps.v.d);
+const send=async b=>{const r=await wp.sendNotification({endpoint:s.ps.e,keys:{p256dh:s.ps.p,auth:s.ps.a}},JSON.stringify({c:s.chats[0].id.slice(0,20),t:'Проверка APK',b}),{TTL:600,urgency:'high'}).catch(e=>e);return r.statusCode+' '+(r.body||'')};
+const notes=()=>(sh('adb shell dumpsys notification --noredact')+'').split('\n').filter(l=>/android\.(title|text)=/.test(l)&&/Проверка|Борис/.test(l)).map(l=>l.trim());
+await step('push while open',async()=>{const r=await send('Борис: видно в чате');await z(6000);return [r,notes()]});
+sh('adb shell input keyevent 3');await z(1500);await step('push in background',async()=>{const r=await send('Борис: ты где?');await z(9000);return [r,notes()]});
+sh('adb shell am kill io.github.kar3m1.svoi');await z(2000);await step('process',()=>{try{return sh('adb shell pidof io.github.kar3m1.svoi')+''}catch{return 'killed'}});await step('push when killed',async()=>{const r=await send('Борис: приложение закрыто');await z(12000);return [r,notes()]});
+sh('adb shell cmd statusbar expand-notifications');await z(2000);shot('5')}
+process.exit()
