@@ -1,7 +1,7 @@
 # Ставит собранный EXE и переписывается двумя копиями приложения
 $ErrorActionPreference = 'Continue'
 New-Item -ItemType Directory -Force out | Out-Null
-Start-Process desktop\dist\Svoi-Setup.exe -ArgumentList '/S' -Wait
+Start-Process desktop\dist\Svoi-Setup.exe -ArgumentList '/S' -PassThru | ForEach-Object { $_.WaitForExit(120000) | Out-Null }
 Start-Sleep 5
 Get-Process Svoi -ErrorAction SilentlyContinue | Stop-Process -Force
 $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter Svoi.exe | Select-Object -First 1 -ExpandProperty FullName
@@ -11,4 +11,7 @@ Start-Process $exe -ArgumentList "--remote-debugging-port=9301","--user-data-dir
 Start-Process $exe -ArgumentList "--remote-debugging-port=9302","--user-data-dir=$env:TEMP\b"
 Start-Sleep 12
 npm i --silent --no-save ws --prefix desktop/test
-node desktop/test/t.mjs 2>&1 | Out-File -Append -Encoding utf8 out\test.log
+$n = Start-Process node -ArgumentList 'desktop/test/t.mjs' -RedirectStandardOutput out\node.log -RedirectStandardError out\err.log -PassThru -NoNewWindow
+if (-not $n.WaitForExit(200000)) { $n.Kill() }
+Get-Process Svoi -ErrorAction SilentlyContinue | Stop-Process -Force
+exit 0

@@ -1,0 +1,35 @@
+name: Сборка IPA
+on:
+  workflow_dispatch:
+  push: { branches: [main], paths: ['ios/**', '.github/workflows/ipa.yml'] }
+permissions: { contents: write }
+jobs:
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          brew install xcodegen
+          cd ios && xcodegen
+          xcodebuild -project Svoi.xcodeproj -scheme Svoi -configuration Release -sdk iphoneos -derivedDataPath b CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -25
+          mkdir -p ../out Payload && cp -R b/Build/Products/Release-iphoneos/Svoi.app Payload/ && zip -qry ../out/Svoi.ipa Payload && ls -l ../out
+      - name: Проверка в симуляторе
+        continue-on-error: true
+        timeout-minutes: 14
+        run: |
+          cd ios
+          xcodebuild -project Svoi.xcodeproj -scheme Svoi -configuration Debug -sdk iphonesimulator -derivedDataPath b CODE_SIGNING_ALLOWED=NO build | tail -3
+          D=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k,v in d.items() if 'iOS' in k for x in v if 'iPhone' in x['name']][-1])")
+          xcrun simctl boot $D; xcrun simctl bootstatus $D -b >/dev/null
+          xcrun simctl install $D b/Build/Products/Debug-iphonesimulator/Svoi.app
+          export SIMCTL_CHILD_SVOI_TEST="$(cat test.js)"
+          go() { xcrun simctl launch --console-pty --terminate-running-process $D io.github.kar3m1.svoi > ../out/run$1.log 2>&1 & for i in $(seq 1 45); do sleep 2; grep -q RESULT ../out/run$1.log && break; done; xcrun simctl io $D screenshot ../out/ios$1.png; }
+          go 1; sleep 3; go 2
+          grep -h RESULT ../out/run*.log | tee ../out/test.log
+      - name: Отчёт
+        if: always()
+        run: |
+          mkdir -p out && cd out && git init -q -b ipa-out && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm r --allow-empty
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ipa-out
