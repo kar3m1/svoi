@@ -6,6 +6,6 @@ adb shell pm grant $P android.permission.POST_NOTIFICATIONS; adb shell pm grant 
 adb push cat.mp4 /sdcard/Download/cat.mp4; adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1; adb logcat -c; adb shell am start -W -n $P/.MainActivity; sleep 15
 adb forward tcp:9222 localabstract:webview_devtools_remote_$(adb shell pidof $P)
 npm i --silent ws web-push
-timeout 200 node video.mjs $O 2>&1 | tee $O/test.log
-adb logcat -d | grep -iE "AndroidRuntime|svoi|chromium|unifiedpush|c2dm" | tail -150 > $O/logcat.txt
+timeout -k 5 200 node video.mjs $O 2>&1 | tee $O/test.log
+timeout 20 adb logcat -d | grep -iE "AndroidRuntime|svoi|chromium|unifiedpush|c2dm" | tail -150 > $O/logcat.txt
 true
