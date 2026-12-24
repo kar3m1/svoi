@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths: ['desktop/**', '.github/workflows/exe.yml']
 permissions: { contents: write }
+concurrency: { group: exe, cancel-in-progress: true }
 jobs:
   exe:
     runs-on: windows-latest
@@ -17,6 +18,7 @@ jobs:
         env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
       - run: pwsh desktop/test/run.ps1
         continue-on-error: true
+        timeout-minutes: 8
       - name: Файлы сборки
         uses: actions/upload-artifact@v4
         with: { name: exe, path: 'desktop/dist/Svoi-Setup.exe' }

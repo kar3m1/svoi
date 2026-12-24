@@ -160,8 +160,16 @@ class MainActivity : Activity() {
         if (code != PICK) return
         val clip = data?.clipData
         val list = if (result != RESULT_OK) emptyList() else if (clip != null) List(clip.itemCount) { clip.getItemAt(it).uri } else listOfNotNull(data?.data)
-        picker?.onReceiveValue(list.toTypedArray())
+        val cb = picker ?: return
         picker = null
+        if (list.isEmpty()) return cb.onReceiveValue(emptyArray())
+        // Ссылка из галереи временная и быстро перестаёт читаться, поэтому странице отдаётся своя копия
+        Thread {
+            val dir = File(cacheDir, "in")
+            dir.listFiles()?.filter { it.lastModified() < System.currentTimeMillis() - 3600_000 }?.forEach { it.deleteRecursively() }
+            val copies = list.mapNotNull { u -> runCatching { copyIn(u, File(dir, System.nanoTime().toString())) }.getOrNull() }
+            runOnUiThread { cb.onReceiveValue(copies.toTypedArray()) }
+        }.start()
     }
 
     override fun onRequestPermissionsResult(code: Int, names: Array<String>, res: IntArray) {
@@ -169,6 +177,15 @@ class MainActivity : Activity() {
         val ok = res.firstOrNull() == PackageManager.PERMISSION_GRANTED
         if (code == MIC) { mic?.let { if (ok) it.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) else it.deny() }; mic = null }
         if (code == NOTE) js("svoiPerm('${state()}')")
+    }
+
+    private fun copyIn(u: Uri, dir: File): Uri {
+        dir.mkdirs()
+        val name = contentResolver.query(u, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
+        val end = name?.substringAfterLast('.', "").orEmpty().ifEmpty { android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(contentResolver.getType(u)) ?: "bin" }
+        val f = File(dir, "file." + end.filter { it.isLetterOrDigit() })
+        contentResolver.openInputStream(u)!!.use { i -> f.outputStream().use { i.copyTo(it) } }
+        return Uri.fromFile(f)
     }
 
     private fun has(p: String) = checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED

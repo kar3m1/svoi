@@ -5,3 +5,7 @@ android/.gradle/
 node_modules/
 dist/
 out/
+ios/b/
+ios/Payload/
+ios/*.xcodeproj/
+ios/Svoi/Info.plist

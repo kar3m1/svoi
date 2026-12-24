@@ -1,0 +1,30 @@
+name: Svoi
+options: { deploymentTarget: { iOS: "15.0" }, createIntermediateGroups: true }
+targets:
+  Svoi:
+    type: application
+    platform: iOS
+    sources: [Svoi]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.kar3m1.svoi
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: Svoi/Info.plist
+      properties:
+        CFBundleDisplayName: Свои
+        CFBundleDevelopmentRegion: ru
+        UILaunchScreen: {}
+        UIUserInterfaceStyle: Automatic
+        ITSAppUsesNonExemptEncryption: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSMicrophoneUsageDescription: Чтобы записывать голосовые сообщения.
+        NSCameraUsageDescription: Чтобы снимать фото и видео для чата.
+        NSPhotoLibraryUsageDescription: Чтобы отправлять фото и видео в чат.
+        NSPhotoLibraryAddUsageDescription: Чтобы сохранять фото и видео из чата.
+        WKAppBoundDomains: [kar3m1.github.io]
