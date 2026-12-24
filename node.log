@@ -1,0 +1,9 @@
+env: ["Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Свои/1.0.0 Chrome/156.0.8078.159 Electron/45.8.2 Safari/537.36",true,"undefined","granted","visible"]
+join: ["Members: 2, 1 more online","Connected: 5 of 5"]
+message: [0,"24 DecemberБорисПривет с ПК11:49Translate"]
+mic: "ok"
+close window: "True\r\n"
+closed to tray: "hidden"
+notify in tray: [0,["Проверка EXE|Борис: Ты тут?","shown"]]
+click opens: ["visible","Проверка EXE"]
+sessions/device: "Windows, appThis device"
