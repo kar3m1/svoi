@@ -15,3 +15,4 @@ $n = Start-Process node -ArgumentList 'desktop/test/t.mjs' -RedirectStandardOutp
 if (-not $n.WaitForExit(200000)) { $n.Kill() }
 Get-Process Svoi -ErrorAction SilentlyContinue | Stop-Process -Force
 exit 0
+
