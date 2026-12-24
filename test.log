@@ -1,0 +1,9 @@
+1
+picked
+diag ["file.mp4",1227392,"video/mp4","slice 100","ok 1227392","video ok 1080"]
+sent [["VIDEO",4,1080,null,""]]
+reenter 0 [["VIDEO",4,1080,null,""]]
+reenter 1 [["VIDEO",4,1080,null,""]]
+reenter 2 [["VIDEO",4,1080,null,""]]
+reenter 3 [["VIDEO",4,1080,null,""]]
+play [1.994908,null]
