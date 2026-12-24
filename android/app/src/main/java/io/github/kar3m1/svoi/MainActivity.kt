@@ -63,6 +63,7 @@ class MainActivity : Activity() {
             mediaPlaybackRequiresUserGesture = false
             allowFileAccess = false
         }
+        if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) WebView.setWebContentsDebuggingEnabled(true)
         val site = Site(applicationContext)
         web.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest) =
@@ -133,13 +134,13 @@ class MainActivity : Activity() {
         if (a.isNotEmpty()) web.evaluateJavascript("location.hash=${JSONObject.quote(a)}", null)
     }
 
-    override fun onStart() {
-        super.onStart()
+    override fun onResume() {
+        super.onResume()
         visible = true
         (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancelAll()
     }
 
-    override fun onStop() { super.onStop(); visible = false }
+    override fun onPause() { super.onPause(); visible = false }
 
     override fun onDestroy() {
         if (live?.get() === this) live = null
@@ -179,6 +180,12 @@ class MainActivity : Activity() {
         private val files = ConcurrentHashMap<String, Pair<File, String>>()
 
         @JavascriptInterface fun notif() = state()
+
+        @Suppress("DEPRECATION")
+        @JavascriptInterface fun color(hex: String) {
+            val c = runCatching { Color.parseColor(hex) }.getOrNull() ?: return
+            runOnUiThread { root.setBackgroundColor(c); window.statusBarColor = c; window.navigationBarColor = c }
+        }
 
         @JavascriptInterface fun askNotif() = runOnUiThread {
             if (Build.VERSION.SDK_INT >= 33 && !has(Manifest.permission.POST_NOTIFICATIONS)) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTE)
