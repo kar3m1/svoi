@@ -22,12 +22,13 @@ jobs:
       - name: Файлы сборки
         uses: actions/upload-artifact@v4
         with: { name: exe, path: 'desktop/dist/Svoi-Setup.exe' }
-      - name: Черновик выпуска
+      - name: Выпуск
         shell: bash
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           V=v$(node -p "require('./desktop/package.json').version")
-          gh release view $V >/dev/null 2>&1 || gh release create $V --draft --title "Свои для Windows $V" --notes "Мессенджер «Свои» для Windows 10 и 11."
+          gh release view $V >/dev/null 2>&1 || gh release create $V --title "Свои для Windows $V" --notes "Мессенджер «Свои» для Windows 10 и 11."
+          gh release edit $V --draft=false --latest
           gh release upload $V desktop/dist/Svoi-Setup.exe desktop/dist/Svoi-Setup.exe.blockmap desktop/dist/latest.yml --clobber
       - name: Отчёт
         if: always()
