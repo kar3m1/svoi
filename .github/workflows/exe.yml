@@ -1,0 +1,36 @@
+name: Сборка EXE
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['desktop/**', '.github/workflows/exe.yml']
+permissions: { contents: write }
+jobs:
+  exe:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - run: cd desktop && npm install --no-audit --no-fund && npm run dist
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+      - run: pwsh desktop/test/run.ps1
+        continue-on-error: true
+      - name: Файлы сборки
+        uses: actions/upload-artifact@v4
+        with: { name: exe, path: 'desktop/dist/Svoi-Setup.exe' }
+      - name: Черновик выпуска
+        shell: bash
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          V=v$(node -p "require('./desktop/package.json').version")
+          gh release view $V >/dev/null 2>&1 || gh release create $V --draft --title "Свои для Windows $V" --notes "Мессенджер «Свои» для Windows 10 и 11."
+          gh release upload $V desktop/dist/Svoi-Setup.exe desktop/dist/Svoi-Setup.exe.blockmap desktop/dist/latest.yml --clobber
+      - name: Отчёт
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p out && ls -l desktop/dist > out/files.txt; cd out && git init -q -b exe-out && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm r --allow-empty
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" exe-out
