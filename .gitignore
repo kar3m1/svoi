@@ -1,0 +1,7 @@
+*.jks
+*.keystore
+android/**/build/
+android/.gradle/
+node_modules/
+dist/
+out/

@@ -1,0 +1,22 @@
+{
+  "name": "svoi",
+  "productName": "Свои",
+  "version": "1.0.0",
+  "description": "Мессенджер для своих",
+  "author": "kar3m1",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "repository": "github:kar3m1/svoi",
+  "scripts": { "dist": "electron-builder --win nsis --x64 --publish never" },
+  "dependencies": { "electron-updater": "6.8.11" },
+  "devDependencies": { "electron": "45.8.2", "electron-builder": "26.18.0" },
+  "build": {
+    "appId": "io.github.kar3m1.svoi",
+    "files": ["main.js", "preload.js", "offline.html", "tray.png", "icon.png"],
+    "electronLanguages": ["ru", "sr", "en-US"],
+    "win": { "icon": "icon.png", "executableName": "Svoi" },
+    "nsis": { "oneClick": true, "perMachine": false, "artifactName": "Svoi-Setup.exe", "shortcutName": "Свои", "deleteAppDataOnUninstall": false },
+    "publish": { "provider": "github", "owner": "kar3m1", "repo": "svoi" }
+  }
+}
