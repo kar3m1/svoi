@@ -1,4 +1,4 @@
-import WS from 'ws';import wp from 'web-push';import {execSync} from 'child_process';import fs from 'fs';
+import WS from 'ws';import * as wp0 from 'web-push';const wp=wp0.default||wp0;import {execSync} from 'child_process';import fs from 'fs';
 const O=process.argv[2],sh=c=>execSync(c,{maxBuffer:5e7}),z=ms=>new Promise(r=>setTimeout(r,ms)),shot=n=>fs.writeFileSync(`${O}/${n}.png`,sh('adb exec-out screencap -p'));
 let ws,n=0;const w={};const conn=async()=>{const t=(await(await fetch('http://localhost:9222/json')).json())[0];console.log('page',t.url);ws=new WS(t.webSocketDebuggerUrl);await new Promise(r=>ws.on('open',r));ws.on('message',d=>{const m=JSON.parse(d);w[m.id]?.(m)})};
 const ev=async x=>{const id=++n;const r=await new Promise(k=>{w[id]=k;ws.send(JSON.stringify({id,method:'Runtime.evaluate',params:{expression:`(async()=>{const q=s=>document.querySelector(s),w=ms=>new Promise(r=>setTimeout(r,ms));${x}})()`,awaitPromise:true,returnByValue:true,userGesture:true}}))});return r.result.exceptionDetails?'EXC '+JSON.stringify(r.result.exceptionDetails.exception):r.result.result.value};
